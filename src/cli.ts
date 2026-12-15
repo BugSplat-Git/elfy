@@ -8,9 +8,11 @@ export type CliIo = {
 };
 
 const noteHeaderSize = 12;
+const NT_GNU_BUILD_ID = 3;
 
 /**
- * Returns the build ID in a `.note.gnu.build-id` section as hex, or undefined if the note is malformed.
+ * Returns the build ID in a `.note.gnu.build-id` section as hex, or undefined if the note is malformed
+ * or is not an NT_GNU_BUILD_ID note.
  * The note's name and descriptor sizes come from its header, so build IDs of any length are read.
  */
 export function readBuildId(section: Uint8Array): string | undefined {
@@ -21,6 +23,9 @@ export function readBuildId(section: Uint8Array): string | undefined {
   const view = new DataView(section.buffer, section.byteOffset, section.byteLength);
   const nameSize = view.getUint32(0, true);
   const descriptorSize = view.getUint32(4, true);
+  if (view.getUint32(8, true) !== NT_GNU_BUILD_ID) {
+    return undefined;
+  }
   const descriptorStart = noteHeaderSize + Math.ceil(nameSize / 4) * 4;
   const descriptorEnd = descriptorStart + descriptorSize;
   if (descriptorSize === 0 || descriptorEnd > section.length) {

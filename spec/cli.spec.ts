@@ -11,14 +11,14 @@ async function run(args: string[]) {
   return { code, stdout, stderr };
 }
 
-function note(name: string, descriptor: number[]): Uint8Array {
+function note(name: string, descriptor: number[], type = 3): Uint8Array {
   const nameBytes = new TextEncoder().encode(`${name}\0`);
   const paddedNameSize = Math.ceil(nameBytes.length / 4) * 4;
   const data = new Uint8Array(12 + paddedNameSize + descriptor.length);
   const view = new DataView(data.buffer);
   view.setUint32(0, nameBytes.length, true);
   view.setUint32(4, descriptor.length, true);
-  view.setUint32(8, 3, true);
+  view.setUint32(8, type, true);
   data.set(nameBytes, 12);
   data.set(descriptor, 12 + paddedNameSize);
   return data;
@@ -65,6 +65,10 @@ describe('readBuildId', () => {
 
   it('pads the name to four bytes before the descriptor', () => {
     expect(readBuildId(note('GNU_X', [0xab, 0xcd]))).toBe('abcd');
+  });
+
+  it('returns undefined for a note that is not NT_GNU_BUILD_ID', () => {
+    expect(readBuildId(note('GNU', [0, 0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0], 1))).toBeUndefined();
   });
 
   it('returns undefined for a truncated note', () => {
